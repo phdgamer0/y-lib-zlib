@@ -4,7 +4,7 @@
  "version": "0.1.0",
  "kind": "cpp",
  "entry": "liby-zlib.so",
- "abi": 4,
+ "abi": 5,
  "dependencies": {},
  "module": "Zlib",
  "doc": "Compression with zlib: deflate in the zlib, gzip and raw formats, whole buffers and streams, crc32 and adler32.",

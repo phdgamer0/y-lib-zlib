@@ -1,0 +1,62 @@
+#mode=strict
+import Zlib
+
+define function join(const parts: list[str]) -> str: {
+   let out: str = ""
+   for const p in parts do: { out += p }
+   return out
+}
+
+define function main() -> None: {
+   ~ streams made by python's zlib and gzip modules
+   let const known_zlib: bytes = b"\x78\x9c\xcb\x48\xcd\xc9\xc9\x57\xc8\x40\x27\x01\x68\x03\x08\xb1"
+   let const known_gzip: bytes = b"\x1f\x8b\x08\x00\x00\x00\x00\x00\x02\xff\xcb\x48\xcd\xc9\xc9\xe7\x02\x00\x20\x30\x3a\x36\x06\x00\x00\x00"
+   let const known_raw: bytes = b"\x2b\x4a\x2c\x57\x48\x49\x4d\xcb\x49\x2c\x49\x55\x48\x49\x2c\x49\x44\x10\x00"
+   println(Zlib.decompress(known_zlib).decode(), Zlib.decompress(known_gzip).decode().trimmed(), Zlib.decompress(known_raw, Zlib.Format.RAW).decode())
+   println(Zlib.decompress(known_zlib, Zlib.Format.ZLIB).decode(), Zlib.decompress(known_gzip, Zlib.Format.GZIP).decode().trimmed())
+   println(Zlib.crc32("123456789"), Zlib.adler32("Wikipedia"), Zlib.crc32(b"123456789"), Zlib.crc32("6789", Zlib.crc32("12345")))
+
+   let const text: str = join(["strict mode round trip, "] * 100)
+   let const z: bytes = Zlib.compress(text, 9)
+   let const g: bytes = Zlib.compress(text, Zlib.Level.FASTEST, Zlib.Format.GZIP)
+   println(length(z) < 200, z[0], g[0], g[1], Zlib.decompress(z).decode() === text, Zlib.decompress(g, Zlib.Format.GZIP).decode() === text)
+   let const dz: bytes = Zlib.compress(text, 6, Zlib.Format.ZLIB, Zlib.Strategy.DEFAULT, "round trip")
+   println(Zlib.decompress(dz, Zlib.Format.ZLIB, 100000, "round trip").decode() === text)
+
+   try: {
+      Zlib.decompress(known_zlib, Zlib.Format.AUTO, 5)
+   } catch RangeError as e do: {
+      println("RangeError:", e.message)
+   }
+   try: {
+      Zlib.decompress(b"not zlib data")
+   } catch ValueError as e do: {
+      println("ValueError:", e.message)
+   }
+   try: {
+      Zlib.decompress(known_zlib[0:8])
+   } catch ValueError as e do: {
+      println("ValueError:", e.message)
+   }
+
+   let const c: Zlib.Compressor = Zlib.Compressor(6, Zlib.Format.GZIP)
+   let acc: bytes = c.write("part one, ")
+   acc += c.flush(Zlib.Flush.SYNC)
+   acc += c.write("part two")
+   acc += c.finish()
+   println(c.is_finished(), c.total_in(), c.total_out() === length(acc))
+   let const d: Zlib.Decompressor = Zlib.Decompressor(Zlib.Format.AUTO, 1000)
+   let out: bytes = d.write(acc[0:10])
+   out += d.write(acc[10:length(acc)])
+   println(out.decode(), d.is_finished(), d.total_in(), d.total_out(), length(d.unused_data()))
+   c.reset()
+   println(c.is_finished(), c.closed())
+   c.close()
+   println(c.closed())
+   try: {
+      c.write("x")
+   } catch ValueError as e do: {
+      println("ValueError:", e.message)
+   }
+   println(Zlib.compress_bound(100) > 100, Zlib.DEFAULT_MAX_SIZE, length(Zlib.version()) > 0)
+}

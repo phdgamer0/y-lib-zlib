@@ -1,0 +1,150 @@
+MODULE: Zlib
+PURPOSE: Compression with zlib: deflate in the zlib, gzip and raw formats, whole buffers and streams, crc32 and adler32.
+
+Import:
+    import Zlib
+    import * from Zlib
+
+----------------------------------------------------------------------------
+FUNCTION: Zlib.compress(data: bytes | str, level?: int, format?: Format, strategy?: Strategy, dictionary?: bytes | str) -> bytes
+    Compress a buffer (a str is taken as its UTF-8 bytes). level -1 to 9 (default -1), format ZLIB (default), GZIP or RAW.
+
+----------------------------------------------------------------------------
+FUNCTION: Zlib.decompress(data: bytes | str, format?: Format, max_size?: int, dictionary?: bytes | str) -> bytes
+    Decompress a whole buffer. format defaults to AUTO (zlib or gzip header). Raises ValueError for corrupt, cut-short data or data after the stream's end, RangeError when the result would be larger than max_size (default 64 MiB). Concatenated gzip members are joined.
+
+----------------------------------------------------------------------------
+FUNCTION: Zlib.compress_bound(size: int) -> int
+    An upper bound of the compressed size of size bytes (zlib format).
+
+----------------------------------------------------------------------------
+FUNCTION: Zlib.crc32(data: bytes | str, start?: int) -> int
+    CRC-32 of the data; pass the previous result as start to continue over more data.
+
+----------------------------------------------------------------------------
+FUNCTION: Zlib.adler32(data: bytes | str, start?: int) -> int
+    Adler-32 of the data; pass the previous result as start to continue (the first start is 1).
+
+----------------------------------------------------------------------------
+FUNCTION: Zlib.crc32_combine(crc1: int, crc2: int, length2: int) -> int
+    The CRC-32 of two pieces joined, from their CRCs and the length of the second.
+
+----------------------------------------------------------------------------
+FUNCTION: Zlib.adler32_combine(adler1: int, adler2: int, length2: int) -> int
+    The Adler-32 of two pieces joined, from their checksums and the length of the second.
+
+----------------------------------------------------------------------------
+FUNCTION: Zlib.compress_file(source: str, dest: str, level?: int, format?: Format) -> int
+    Compress a file into another (replaced; GZIP unless a format is given). Returns the size written.
+
+----------------------------------------------------------------------------
+FUNCTION: Zlib.decompress_file(source: str, dest: str, format?: Format, max_size?: int) -> int
+    Decompress a file into another (replaced; the format is detected). The size limit applies; on any error the partial output file is removed. Returns the size written.
+
+----------------------------------------------------------------------------
+FUNCTION: Zlib.version() -> str
+    The version of the zlib library in use.
+
+----------------------------------------------------------------------------
+VALUE: Zlib.DEFAULT_MAX_SIZE: int
+    The decompression size limit when max_size is not given (64 MiB).
+
+----------------------------------------------------------------------------
+ENUM: Zlib.Format
+    The container around the deflate data. AUTO (decompression only) reads a zlib or gzip header. Members: ZLIB = 0, GZIP = 1, RAW = 2, AUTO = 3
+
+----------------------------------------------------------------------------
+ENUM: Zlib.Level
+    Names for the compression level (any int from -1 to 9 is accepted). Members: DEFAULT = -1, NONE = 0, FASTEST = 1, BEST = 9
+
+----------------------------------------------------------------------------
+ENUM: Zlib.Strategy
+    How the compressor searches for matches. Members: DEFAULT = 0, FILTERED = 1, HUFFMAN_ONLY = 2, RLE = 3, FIXED = 4
+
+----------------------------------------------------------------------------
+ENUM: Zlib.Flush
+    How much a Compressor.flush() makes the reader able to decode. Members: SYNC = 2, FULL = 3, BLOCK = 5
+
+----------------------------------------------------------------------------
+CLASS: Zlib.Compressor
+    A compression stream: feed it pieces with write(), end with finish(). Owns a resource: released by close(), by `delete`, or when the last reference dies.
+
+
+CONSTRUCTOR: Zlib.Compressor(level?: int, format?: Format, strategy?: Strategy, dictionary?: bytes | str) -> Compressor
+    Start a stream (level -1 to 9, format ZLIB by default).
+
+
+METHOD: Compressor.close() -> None
+    Release the resource now. Safe to call twice.
+
+
+METHOD: Compressor.closed() -> bool
+    True once the resource was released.
+
+
+METHOD: Compressor.write(data: bytes | str) -> bytes
+    Compress a piece. Returns the output that is ready (it may be empty: the compressor holds data back until it has enough).
+
+
+METHOD: Compressor.flush(mode?: Flush) -> bytes
+    Force out everything written so far so a reader can decode it (SYNC by default; costs some compression).
+
+
+METHOD: Compressor.finish() -> bytes
+    End the stream: the rest of the output, with the trailer. After it only reset() works.
+
+
+METHOD: Compressor.reset() -> None
+    Forget everything and start a new stream with the same settings.
+
+
+METHOD: Compressor.is_finished() -> bool
+    True after finish().
+
+
+METHOD: Compressor.total_in() -> int
+    Bytes taken in so far.
+
+
+METHOD: Compressor.total_out() -> int
+    Bytes put out so far.
+
+----------------------------------------------------------------------------
+CLASS: Zlib.Decompressor
+    A decompression stream: feed it pieces with write(); it stops at the end of the stream and keeps what follows. Owns a resource: released by close(), by `delete`, or when the last reference dies.
+
+
+CONSTRUCTOR: Zlib.Decompressor(format?: Format, max_size?: int, dictionary?: bytes | str) -> Decompressor
+    Start a stream (format AUTO by default). max_size limits the total output (default 64 MiB).
+
+
+METHOD: Decompressor.close() -> None
+    Release the resource now. Safe to call twice.
+
+
+METHOD: Decompressor.closed() -> bool
+    True once the resource was released.
+
+
+METHOD: Decompressor.write(data: bytes | str) -> bytes
+    Decompress a piece; returns the output that is ready. After the end of the stream, further input goes to unused_data(). Raises ValueError for corrupt data, RangeError past max_size.
+
+
+METHOD: Decompressor.is_finished() -> bool
+    True once the end of the stream was read.
+
+
+METHOD: Decompressor.unused_data() -> bytes
+    The input that came after the end of the stream.
+
+
+METHOD: Decompressor.reset() -> None
+    Forget everything and start a new stream with the same settings.
+
+
+METHOD: Decompressor.total_in() -> int
+    Bytes taken in so far.
+
+
+METHOD: Decompressor.total_out() -> int
+    Bytes put out so far.

@@ -1,0 +1,120 @@
+import Zlib
+import Os
+import FileStream
+
+define function main(): {
+    println("version:", length(Zlib.version()) > 0)
+    println("crc32:", Zlib.crc32("123456789"), Zlib.crc32(""), Zlib.crc32("hello world"))
+    println("adler32:", Zlib.adler32("Wikipedia"), Zlib.adler32(""))
+    let c1 = Zlib.crc32("hello ")
+    println("crc32 continued:", Zlib.crc32("world", c1) === Zlib.crc32("hello world"), Zlib.crc32_combine(c1, Zlib.crc32("world"), 5) === Zlib.crc32("hello world"))
+    let a1 = Zlib.adler32("hello ")
+    println("adler32 continued:", Zlib.adler32("world", a1) === Zlib.adler32("hello world"), Zlib.adler32_combine(a1, Zlib.adler32("world"), 5) === Zlib.adler32("hello world"))
+
+    ~ whole buffers: output differs between zlib builds, so only headers and sizes are shown
+    let text = "the quick brown fox jumps over the lazy dog " * 200
+    let z = Zlib.compress(text)
+    let g = Zlib.compress(text, 9, Zlib.Format.GZIP)
+    let r = Zlib.compress(text, 1, Zlib.Format.RAW)
+    println("zlib header:", z[0], (int(z[0]) * 256 + int(z[1])) % 31 === 0, "gzip magic:", g[0], g[1], "smaller:", length(z) < 300, length(g) < 300, length(r) < 400)
+    println("round trips:", Zlib.decompress(z).to_str() === text, Zlib.decompress(g).to_str() === text, Zlib.decompress(r, Zlib.Format.RAW).to_str() === text, Zlib.decompress(z, Zlib.Format.ZLIB).to_str() === text)
+    println("levels:", length(Zlib.compress(text, 0)) > length(text), length(Zlib.compress(text, Zlib.Level.BEST)) <= length(Zlib.compress(text, Zlib.Level.FASTEST)), Zlib.compress_bound(1000) > 1000)
+    println("strategies:", Zlib.decompress(Zlib.compress(text, 6, Zlib.Format.ZLIB, Zlib.Strategy.HUFFMAN_ONLY)).to_str() === text, Zlib.decompress(Zlib.compress(text, 6, Zlib.Format.ZLIB, Zlib.Strategy.RLE)).to_str() === text)
+    println("empty:", length(Zlib.decompress(Zlib.compress(""))), length(Zlib.decompress(Zlib.compress("", 6, Zlib.Format.GZIP))))
+    println("utf8:", Zlib.decompress(Zlib.compress("héllo wörld ✓")).to_str() === "héllo wörld ✓")
+
+    println("two gzip members:", Zlib.decompress(Zlib.compress("ab", 6, Zlib.Format.GZIP) + Zlib.compress("cd", 6, Zlib.Format.GZIP)).to_str() === "abcd")
+
+    ~ dictionary
+    let dz = Zlib.compress("hello hello hello", 9, Zlib.Format.ZLIB, Zlib.Strategy.DEFAULT, "hello")
+    println("dictionary:", Zlib.decompress(dz, Zlib.Format.ZLIB, 1000, "hello").to_str() === "hello hello hello")
+    try: { Zlib.decompress(dz) } catch ValueError as e do: { println("ValueError:", e.message) }
+
+    ~ errors
+    try: { Zlib.decompress("this is not compressed") } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { Zlib.decompress(z[0:10]) } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { Zlib.decompress(z + z[0:3]) } catch ValueError as e do: { println("ValueError:", e.message) }
+    let bad = Zlib.compress("some data to damage", 6, Zlib.Format.GZIP)
+    try: { Zlib.decompress(bad[0:length(bad) - 5]) } catch ValueError as e do: { println("ValueError:", e.message) }
+    println("round trip:", Zlib.decompress(bad).to_str() === "some data to damage")
+    try: { Zlib.compress("x", 10) } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { Zlib.compress("x", 6, Zlib.Format.AUTO) } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { Zlib.decompress(z, Zlib.Format.AUTO, 0) } catch ValueError as e do: { println("ValueError:", e.message) }
+    try: { Zlib.compress(5) } catch TypeError as e do: { println("TypeError:", e.message) }
+
+    ~ the size limit
+    let bc = Zlib.Compressor(9)
+    let bomb = bc.write("a" * 1000000)
+    for const i in range(0, 4) do: { bomb = bomb + bc.write("a" * 1000000) }
+    bomb = bomb + bc.finish()
+    println("bomb:", length(bomb) < 10000)
+    println("default limit:", length(Zlib.decompress(bomb)), Zlib.DEFAULT_MAX_SIZE)
+    let big = Zlib.Compressor(9)
+    let bigdata = big.write("a" * 1000000)
+    for const i in range(0, 69) do: { bigdata = bigdata + big.write("a" * 1000000) }
+    bigdata = bigdata + big.finish()
+    try: { Zlib.decompress(bigdata) } catch RangeError as e do: { println("RangeError:", e.message) }
+    try: { Zlib.decompress(bomb, Zlib.Format.AUTO, 1000) } catch RangeError as e do: { println("RangeError:", e.message) }
+    println("exact limit:", length(Zlib.decompress(bomb, Zlib.Format.AUTO, 5000000)), length(Zlib.decompress(Zlib.compress("abcd"), Zlib.Format.AUTO, 4)))
+    try: { Zlib.decompress(Zlib.compress("abcde"), Zlib.Format.AUTO, 4) } catch RangeError as e do: { println("RangeError:", e.message) }
+
+    ~ streaming
+    let c = Zlib.Compressor(6, Zlib.Format.GZIP)
+    let parts = [c.write("hello "), c.write("streaming "), c.flush(), c.write("world"), c.finish()]
+    let blob = parts[0]
+    for let i = 1 if i < length(parts) then i++ do: { blob = blob + parts[i] }
+    println("compressor:", c.is_finished(), c.total_in(), c.total_out() === length(blob), blob[0], blob[1])
+    let d = Zlib.Decompressor()
+    let got = d.write(blob)
+    println("one go:", got.to_str() === "hello streaming world", d.is_finished(), d.total_out(), length(d.unused_data()))
+    let d2 = Zlib.Decompressor(Zlib.Format.GZIP)
+    let acc = Zlib.decompress(Zlib.compress(""))
+    for let i = 0 if i < length(blob) then i++ do: { acc = acc + d2.write(blob[i:i + 1]) }
+    println("byte by byte:", acc.to_str() === "hello streaming world", d2.is_finished())
+    let d3 = Zlib.Decompressor()
+    d3.write(blob + blob[0:3])
+    println("unused:", d3.is_finished(), length(d3.unused_data()), length(d3.write("more")), length(d3.unused_data()))
+    try: { c.write("late") } catch ValueError as e do: { println("ValueError:", e.message) }
+    c.reset()
+    println("after reset:", Zlib.decompress(c.write("again") + c.finish()).to_str() === "again")
+    let d4 = Zlib.Decompressor(Zlib.Format.AUTO, 100)
+    try: { d4.write(bomb) } catch RangeError as e do: { println("RangeError:", e.message) }
+    d4.reset()
+    println("decompressor reset:", length(d4.write(Zlib.compress("fine"))))
+    let d5 = Zlib.Decompressor()
+    try: { d5.write("garbage data") } catch ValueError as e do: { println("ValueError:", e.message) }
+
+    ~ files
+    Os.Remove("in.txt", true)
+    Os.Remove("out.gz", true)
+    Os.Remove("back.txt", true)
+    Os.Remove("bomb.gz", true)
+    let w = FileStream.open("in.txt", FileStream.Direction.WRITE, FileStream.Direction.CREATE, FileStream.Direction.TRUNCATE)
+    w.write("line of text\n" * 20000)
+    w.close()
+    let gz = Zlib.compress_file("in.txt", "out.gz")
+    println("file:", gz < 5000, Os.FileSize("out.gz") === gz, Zlib.decompress_file("out.gz", "back.txt"), Os.FileSize("back.txt"))
+    try: { Zlib.decompress_file("out.gz", "back.txt", Zlib.Format.AUTO, 1000) } catch RangeError as e do: { println("RangeError:", e.message, Os.Exists("back.txt")) }
+    try: { Zlib.decompress_file("in.txt", "back.txt") } catch ValueError as e do: { println("ValueError:", e.message, Os.Exists("back.txt")) }
+    try: { Zlib.compress_file("missing.txt", "x.gz") } catch FileNotFoundError as e do: { println("FileNotFoundError:", e.message) }
+    Os.Remove("in.txt", true)
+    Os.Remove("out.gz", true)
+
+    ~ resources
+    let k = Zlib.Compressor()
+    k.write("data")
+    k.close()
+    k.close()
+    println("closed:", k.closed())
+    try: { k.write("x") } catch ValueError as e do: { println("ValueError:", e.message) }
+    define function leaky() -> int: {
+        let tmp = Zlib.Compressor()
+        tmp.write("abc")
+        throw ValueError("early exit")
+    }
+    try: { leaky() } catch ValueError as e do: { println("exit:", e.message) }
+    let many = []
+    for const i in range(0, 200) do: { many.append(Zlib.Decompressor()) }
+    many.clear()
+    println("done")
+}

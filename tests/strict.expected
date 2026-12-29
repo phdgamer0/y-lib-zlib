@@ -1,0 +1,14 @@
+hello hello hello hello hello raw deflate data data data
+hello hello hello hello hello
+3421780262 300286872 3421780262 3421780262
+true 120 31 139 true true
+true
+RangeError: Zlib.decompress: the decompressed data is larger than the limit of 5 bytes (max_size)
+ValueError: Zlib.decompress: incorrect header check (Z_DATA_ERROR)
+ValueError: Zlib.decompress: the compressed data is cut short (Z_BUF_ERROR)
+true 18 true
+part one, part two true 41 18 0
+false false
+true
+ValueError: Compressor is closed
+true 67108864 true

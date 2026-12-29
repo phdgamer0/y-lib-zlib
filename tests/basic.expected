@@ -1,0 +1,46 @@
+version: true
+crc32: 3421780262 0 222957957
+adler32: 300286872 1
+crc32 continued: true true
+adler32 continued: true true
+zlib header: 120 true gzip magic: 31 139 smaller: true true true
+round trips: true true true true
+levels: true true true
+strategies: true true
+empty: 0 0
+utf8: true
+two gzip members: true
+dictionary: true
+ValueError: Zlib.decompress: the data needs a preset dictionary (give dictionary) (Z_NEED_DICT)
+ValueError: Zlib.decompress: incorrect header check (Z_DATA_ERROR)
+ValueError: Zlib.decompress: the compressed data is cut short (Z_BUF_ERROR)
+ValueError: Zlib.decompress: 3 byte(s) of data after the end of the compressed stream
+ValueError: Zlib.decompress: the compressed data is cut short (Z_BUF_ERROR)
+round trip: true
+ValueError: Zlib.compress: level must be -1 (default) or 0 to 9, got 10
+ValueError: Zlib.compress: Format.AUTO is for decompression only
+ValueError: Zlib.decompress: max_size must be a positive number of bytes
+TypeError: Zlib.compress: argument 1 'data' must be bytes | str, got int
+bomb: true
+default limit: 5000000 67108864
+RangeError: Zlib.decompress: the decompressed data is larger than the limit of 67108864 bytes (max_size)
+RangeError: Zlib.decompress: the decompressed data is larger than the limit of 1000 bytes (max_size)
+exact limit: 5000000 4
+RangeError: Zlib.decompress: the decompressed data is larger than the limit of 4 bytes (max_size)
+compressor: true 21 true 31 139
+one go: true true 21 0
+byte by byte: true true
+unused: true 3 0 7
+ValueError: Zlib.Compressor.write: the stream is finished; call reset() to start another
+after reset: true
+RangeError: Zlib.Decompressor.write: the decompressed data is larger than the limit of 100 bytes (max_size)
+decompressor reset: 4
+ValueError: Zlib.Decompressor.write: incorrect header check (Z_DATA_ERROR)
+file: true true 260000 260000
+RangeError: Zlib.decompress_file: the decompressed data is larger than the limit of 1000 bytes (max_size) false
+ValueError: Zlib.decompress_file: incorrect header check (Z_DATA_ERROR) false
+FileNotFoundError: Zlib.compress_file: cannot open 'missing.txt'
+closed: true
+ValueError: Compressor is closed
+exit: early exit
+done

@@ -26,3 +26,11 @@ define function main(): {
 ```
 
 Tests: `bash ../y-lib-kit/libtest.sh . ../y---lang`.
+
+## Code of other projects
+
+On Windows, when no zlib package is installed, the DLL contains zlib 1.4, linked statically. On Linux and macOS it links the zlib of the system and contains none.
+
+- zlib 1.4. zlib licence: [LICENSE](https://github.com/madler/zlib/blob/v1.4/LICENSE).
+
+CMake downloads it from its release and checks its SHA-256.

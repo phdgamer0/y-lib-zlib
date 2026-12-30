@@ -221,7 +221,7 @@ struct Fp {
 
 extern "C" void YlangLoadModule(std::shared_ptr<Env> env, const std::vector<std::string> &symbols) {
 	Module m(env, symbols, "Zlib", "Compression with zlib: deflate in the zlib, gzip and raw formats, whole buffers and streams, crc32 and adler32.");
-	m.version("0.1.0");
+	m.version("0.1.1");
 	m.enumeration("Format", "The container around the deflate data. AUTO (decompression only) reads a zlib or gzip header.", {{"ZLIB", F_ZLIB}, {"GZIP", F_GZIP}, {"RAW", F_RAW}, {"AUTO", F_AUTO}});
 	m.enumeration("Level", "Names for the compression level (any int from -1 to 9 is accepted).", {{"DEFAULT", -1}, {"NONE", 0}, {"FASTEST", 1}, {"BEST", 9}});
 	m.enumeration("Strategy", "How the compressor searches for matches.", {{"DEFAULT", Z_DEFAULT_STRATEGY}, {"FILTERED", Z_FILTERED}, {"HUFFMAN_ONLY", Z_HUFFMAN_ONLY}, {"RLE", Z_RLE}, {"FIXED", Z_FIXED}});

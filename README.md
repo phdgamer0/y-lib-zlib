@@ -2,7 +2,7 @@
 
 zlib for y--: deflate in the zlib, gzip and raw formats; whole buffers, streaming objects and files; crc32 and adler32.
 
-Install: `yenv install zlib` (needs the zlib development package: `zlib1g-dev`, `zlib-devel`, `zlib`).
+Install: `yenv install zlib` (needs the zlib development package: `zlib1g-dev`, `zlib-devel`, `zlib`). On Windows nothing needs installing: the build downloads zlib 1.4 and links it statically.
 
 - **Whole buffers**: `Zlib.compress(data, level?, format?, strategy?, dictionary?) -> bytes` and `Zlib.decompress(data, format?, max_size?, dictionary?) -> bytes`. `data` is `bytes` or a `str` (its UTF-8 bytes). `Zlib.Format`: `ZLIB` (default for compress), `GZIP`, `RAW`, `AUTO` (decompress only: zlib or gzip by the header, default). Levels `-1` to `9` (`Zlib.Level`), `Zlib.Strategy`.
 - **Size limit**: decompression stops with `RangeError` once the output is larger than `max_size` (default 64 MiB, `Zlib.DEFAULT_MAX_SIZE`). A few kilobytes can inflate to gigabytes; the limit is always on, and `max_size` must be positive.
